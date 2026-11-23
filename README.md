@@ -1,0 +1,102 @@
+# Late Fusion ile Afet Sınıflandırma
+
+Afet anındaki sosyal medya paylaşımlarını (tweet metni + görsel) ve İHA görüntülerini sınıflandıran bir proje.
+Metin ve görüntü modelleri ayrı ayrı eğitilir, tahmin olasılıkları sonradan birleştirilir (**late fusion**).
+
+- **CrisisMMD** (humanitarian görevi, 8 sınıf): aynı tweet'in metni ve görseli → metin modeli + görüntü modeli → füzyon
+- **AIDER** (İHA görüntüleri, 4 sınıf: yangın, sel, yıkım, normal) → ayrı görüntü modeli
+
+## Dosyalar
+
+| Dosya | Ne yapıyor | Durum |
+|---|---|---|
+| `deneme1.ipynb` | CrisisMMD görüntü modeli (ResNet18). Veri keşfi + eğitim + dev/test değerlendirmesi, olasılıkları `outputs/` klasörüne kaydeder | ✅ çalışıyor |
+| `01_crisismmd_metin.ipynb` | CrisisMMD metin modeli (DistilBERT), olasılıkları `outputs/` klasörüne kaydeder | ✅ çalışıyor |
+| `01b_crisismmd_gorsel.ipynb` | `deneme1` içindeki görüntü modelinin temiz hali olacak | ⏳ boş |
+| `02_aider_iha.ipynb` | AIDER görüntü modeli (ResNet18) | ✅ çalışıyor |
+| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme | ⏳ iskelet |
+| `ortak.py` | AIDER sınıf tanımları ve eşlemesi | |
+
+## Kurulum
+
+### 1. Repoyu indir
+```bash
+git clone https://github.com/SumeyyeNurlu/latefusionDeneme1.git
+cd latefusionDeneme1
+```
+
+### 2. Python ortamı
+Python 3.14 kullanılıyor.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+VS Code'da notebook açınca sağ üstten kernel olarak `.venv` seçin.
+
+### 3. Veriler (GitHub'da yok, ayrıca indirilmeli)
+Veriler büyük olduğu için git'e eklenmiyor (`.gitignore`). Proje klasörüne şu yapıda koyun:
+
+```
+latefusionDeneme1/
+├── data_image/                  # CrisisMMD görselleri (~1.8 GB, 18.082 dosya)
+│   ├── california_wildfires/
+│   ├── hurricane_harvey/
+│   ├── hurricane_irma/
+│   ├── hurricane_maria/
+│   ├── iraq_iran_earthquake/
+│   ├── mexico_earthquake/
+│   └── srilanka_floods/
+└── datasets/
+    └── AIDER/                   # AIDER görselleri (~276 MB, 6.433 dosya)
+        ├── collapsed_building/
+        ├── fire/
+        ├── flooded_areas/
+        ├── normal/
+        └── traffic_incident/
+```
+
+- **CrisisMMD:** Tweet metinleri ve etiketler notebook çalışınca Hugging Face'ten (`QCRI/CrisisMMD`) otomatik iner.
+  Görseller ise inmez: CrisisMMD v2.0 paketindeki `data_image` klasörünü proje köküne koyun
+  (https://crisisnlp.qcri.org/crisismmd). En kolayı klasörü proje sahibinden almak.
+- **AIDER:** `datasets/AIDER/` klasörünü proje sahibinden alın.
+
+Her şeyin doğru yerde olduğunu kontrol etmek için: `deneme1.ipynb` dosyasının sonundaki kontrol hücresi `eksik: 0 bozuk: 0` yazmalı.
+
+## Çalıştırma sırası
+
+1. `deneme1.ipynb` → görüntü modeli (Apple M çipte 3 epoch ≈ 7 dk)
+2. `01_crisismmd_metin.ipynb` → metin modeli (3 epoch ≈ 16 dk; ilk çalıştırmada DistilBERT ~260 MB iner)
+3. `02_aider_iha.ipynb` → AIDER modeli
+4. `03_fusion.ipynb` → füzyon (henüz yazılmadı)
+
+İki eğitimi aynı anda çalıştırmayın: ikisi de GPU'yu (MPS) kullanır ve yavaşlar.
+
+Notebook'lar şunları üretir (bunlar da git'te yok):
+- `checkpoints/` → eğitilmiş model ağırlıkları
+- `outputs/` → füzyon için olasılıklar:
+  - `crisismmd_gorsel_{dev,test}_probs.npy`, `crisismmd_metin_{dev,test}_probs.npy` (2237 × 8)
+  - `crisismmd_{dev,test}_image_ids.npy` → satır eşleşmesi için; iki modelin satır sırası aynı
+  - `aider_test_probs.npy`, `aider_test_labels.npy`
+
+## Şimdiye kadarki sonuçlar
+
+CrisisMMD humanitarian (8 sınıf, çok dengesiz); iki modelde de sınıf ağırlıklı loss:
+
+| Model | Test doğruluk | Test makro F1 |
+|---|---|---|
+| Görüntü (ResNet18, gövde donuk) | 0.51 | 0.314 |
+| Metin (DistilBERT) | 0.54 | 0.355 |
+| Füzyon | — | — |
+
+Sınıflar çok dengesiz olduğu için (24 ile 5.260 örnek arası) asıl ölçü **makro F1**.
+
+AIDER (4 sınıf): test doğruluk 0.949, makro F1 0.948.
+
+## Birlikte çalışma kuralları
+
+- Tek branch kullanıyoruz: herkes doğrudan `main`'de çalışıyor.
+- Çalışmaya başlamadan önce: `git pull`
+- **Aynı notebook'u aynı anda düzenlemeyin.** Notebook dosyalarındaki git çakışmalarını çözmek çok zor. Kim hangi notebook'ta çalışıyor, önceden konuşun.
+- Bitirince hemen commit + push yapın, bekletmeyin.
+- Veri, model ağırlığı ve `outputs/` dosyalarını commit'lemeyin (zaten `.gitignore`'da).
