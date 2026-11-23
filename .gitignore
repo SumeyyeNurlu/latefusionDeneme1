@@ -1,3 +1,10 @@
 /.DS_Store
 /.venv
 /venv
+Icon?
+/outputs/
+/checkpoints/
+/data_image/
+__pycache__/
+
+/datasets/
