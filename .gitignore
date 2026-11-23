@@ -6,3 +6,5 @@ Icon?
 /checkpoints/
 /data_image/
 __pycache__/
+
+/datasets/
