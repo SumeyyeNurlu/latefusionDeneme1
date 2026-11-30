@@ -14,7 +14,7 @@ Metin ve görüntü modelleri ayrı ayrı eğitilir, tahmin olasılıkları sonr
 | `01_crisismmd_metin.ipynb` | CrisisMMD metin modeli (DistilBERT), olasılıkları `outputs/` klasörüne kaydeder | ✅ çalışıyor |
 | `01b_crisismmd_gorsel.ipynb` | `deneme1` içindeki görüntü modelinin temiz hali olacak | ⏳ boş |
 | `02_aider_iha.ipynb` | AIDER görüntü modeli (ResNet18) | ✅ çalışıyor |
-| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon) | ✅ çalışıyor |
+| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon, örneğe göre uyarlanır ağırlık) + çelişki analizi | ✅ çalışıyor |
 | `ortak.py` | AIDER sınıf tanımları ve eşlemesi | |
 
 ## Kurulum
@@ -87,15 +87,23 @@ CrisisMMD humanitarian (8 sınıf, çok dengesiz); iki modelde de sınıf ağır
 |---|---|---|
 | Görüntü (ResNet18, gövde donuk) | 0.51 | 0.314 |
 | Metin (DistilBERT) | 0.54 | 0.355 |
-| **Füzyon: ağırlıklı ortalama (metin 0.45, dev'de seçildi)** | **0.592** | **0.403** |
+| Füzyon: ağırlıklı ortalama (metin 0.45) | 0.592 | 0.403 |
 | Füzyon: basit ortalama | 0.589 | 0.405 |
+| **Füzyon: uyarlanır ağırlık, entropi (dev'de en iyi)** | **0.586** | **0.404** |
+| Füzyon: uyarlanır ağırlık, en yüksek olasılık | 0.591 | 0.408 |
 | Füzyon: çarpım | 0.593 | 0.389 |
 | Füzyon: lojistik regresyon | 0.496 | 0.376 |
 
 Sınıflar çok dengesiz olduğu için (24 ile 5.260 örnek arası) asıl ölçü **makro F1**.
 
-Dev setine göre seçilen füzyon (ağırlıklı ortalama), en iyi tek modele (metin) göre test makro F1'i **0.355 → 0.403** (+5 puan), doğruluğu 0.54 → 0.59 çıkarıyor.
-Basit ortalama test'te neredeyse aynı (0.405); fark anlamlı değil.
+Füzyon, en iyi tek modele (metin) göre test makro F1'i **0.355 → ~0.40** (+5 puan), doğruluğu 0.54 → 0.59 çıkarıyor.
+Bu kazanç **anlamlı** (bootstrap %95 güven aralığı: +0.021 ile +0.075 arası).
+
+**Çelişen kaynaklar:** Test örneklerinin %59'unda metin ve görüntü farklı sınıf tahmin ediyor.
+Yalnızca bir kaynağın haklı olduğu çelişkilerde füzyon doğru kaynağı %64 oranında seçiyor (tek başına metin %54).
+Her örnekte daha emin olan kaynağa daha çok ağırlık veren **uyarlanır ağırlıklandırma**, sabit ağırlıklı ortalamadan
+anlamlı şekilde daha iyi değil (fark güven aralıkları 0'ı içeriyor). Yani bu iki modelin güven skorları, hangisinin haklı olduğunu
+ayırt etmek için yeterince bilgi taşımıyor.
 Hâlâ zayıf olan sınıflar: `missing_or_found_people` (test'te 5 örnek, F1 = 0) ve `vehicle_damage` (19 örnek, F1 ≈ 0.09).
 
 AIDER (4 sınıf): test doğruluk 0.949, makro F1 0.948.
