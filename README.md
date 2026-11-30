@@ -14,7 +14,7 @@ Metin ve görüntü modelleri ayrı ayrı eğitilir, tahmin olasılıkları sonr
 | `01_crisismmd_metin.ipynb` | CrisisMMD metin modeli (DistilBERT), olasılıkları `outputs/` klasörüne kaydeder | ✅ çalışıyor |
 | `01b_crisismmd_gorsel.ipynb` | `deneme1` içindeki görüntü modelinin temiz hali olacak | ⏳ boş |
 | `02_aider_iha.ipynb` | AIDER görüntü modeli (ResNet18) | ✅ çalışıyor |
-| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme | ⏳ iskelet |
+| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon) | ✅ çalışıyor |
 | `ortak.py` | AIDER sınıf tanımları ve eşlemesi | |
 
 ## Kurulum
@@ -68,7 +68,7 @@ Her şeyin doğru yerde olduğunu kontrol etmek için: `deneme1.ipynb` dosyasın
 1. `deneme1.ipynb` → görüntü modeli (Apple M çipte 3 epoch ≈ 7 dk)
 2. `01_crisismmd_metin.ipynb` → metin modeli (3 epoch ≈ 16 dk; ilk çalıştırmada DistilBERT ~260 MB iner)
 3. `02_aider_iha.ipynb` → AIDER modeli
-4. `03_fusion.ipynb` → füzyon (henüz yazılmadı)
+4. `03_fusion.ipynb` → füzyon (eğitim yok, birkaç saniye; 1. ve 2. adımların `outputs/` dosyalarına ihtiyaç duyar)
 
 İki eğitimi aynı anda çalıştırmayın: ikisi de GPU'yu (MPS) kullanır ve yavaşlar.
 
@@ -87,9 +87,16 @@ CrisisMMD humanitarian (8 sınıf, çok dengesiz); iki modelde de sınıf ağır
 |---|---|---|
 | Görüntü (ResNet18, gövde donuk) | 0.51 | 0.314 |
 | Metin (DistilBERT) | 0.54 | 0.355 |
-| Füzyon | — | — |
+| **Füzyon: ağırlıklı ortalama (metin 0.45, dev'de seçildi)** | **0.592** | **0.403** |
+| Füzyon: basit ortalama | 0.589 | 0.405 |
+| Füzyon: çarpım | 0.593 | 0.389 |
+| Füzyon: lojistik regresyon | 0.496 | 0.376 |
 
 Sınıflar çok dengesiz olduğu için (24 ile 5.260 örnek arası) asıl ölçü **makro F1**.
+
+Dev setine göre seçilen füzyon (ağırlıklı ortalama), en iyi tek modele (metin) göre test makro F1'i **0.355 → 0.403** (+5 puan), doğruluğu 0.54 → 0.59 çıkarıyor.
+Basit ortalama test'te neredeyse aynı (0.405); fark anlamlı değil.
+Hâlâ zayıf olan sınıflar: `missing_or_found_people` (test'te 5 örnek, F1 = 0) ve `vehicle_damage` (19 örnek, F1 ≈ 0.09).
 
 AIDER (4 sınıf): test doğruluk 0.949, makro F1 0.948.
 
