@@ -14,7 +14,7 @@ Metin ve görüntü modelleri ayrı ayrı eğitilir, tahmin olasılıkları sonr
 | `01_crisismmd_metin.ipynb` | CrisisMMD metin modeli (DistilBERT), olasılıkları `outputs/` klasörüne kaydeder | ✅ çalışıyor |
 | `01b_crisismmd_gorsel.ipynb` | `deneme1` içindeki görüntü modelinin temiz hali olacak | ⏳ boş |
 | `02_aider_iha.ipynb` | AIDER görüntü modeli (ResNet18) | ✅ çalışıyor |
-| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon, örneğe göre uyarlanır ağırlık) + çelişki analizi | ✅ çalışıyor |
+| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon, örneğe göre uyarlanır ağırlık) + çelişki analizi + kalibrasyon | ✅ çalışıyor |
 | `ortak.py` | AIDER sınıf tanımları ve eşlemesi | |
 
 ## Kurulum
@@ -102,8 +102,10 @@ Bu kazanç **anlamlı** (bootstrap %95 güven aralığı: +0.021 ile +0.075 aras
 **Çelişen kaynaklar:** Test örneklerinin %59'unda metin ve görüntü farklı sınıf tahmin ediyor.
 Yalnızca bir kaynağın haklı olduğu çelişkilerde füzyon doğru kaynağı %64 oranında seçiyor (tek başına metin %54).
 Her örnekte daha emin olan kaynağa daha çok ağırlık veren **uyarlanır ağırlıklandırma**, sabit ağırlıklı ortalamadan
-anlamlı şekilde daha iyi değil (fark güven aralıkları 0'ı içeriyor). Yani bu iki modelin güven skorları, hangisinin haklı olduğunu
-ayırt etmek için yeterince bilgi taşımıyor.
+anlamlı şekilde daha iyi değil (fark güven aralıkları 0'ı içeriyor). Sebebi kalibrasyon değil: temperature scaling ile bulunan sıcaklıklar 1'e çok yakın (metin 1.08, görüntü 0.96), yani modeller zaten
+makul ölçüde kalibre (test ECE: metin 0.089 → 0.064, görüntü ~0.04). Kalibrasyondan sonra da füzyon sonuçları değişmiyor (makro F1 ~0.40–0.41).
+Asıl açıklama: çelişkide daha emin olan model ancak %62 oranında haklı, ve olasılıkların ortalamasını almak zaten
+örtük olarak daha emin olan modele daha çok ağırlık veriyor. Bu yüzden ek bir güven tabanlı ağırlık yeni bilgi katmıyor.
 Hâlâ zayıf olan sınıflar: `missing_or_found_people` (test'te 5 örnek, F1 = 0) ve `vehicle_damage` (19 örnek, F1 ≈ 0.09).
 
 AIDER (4 sınıf): test doğruluk 0.949, makro F1 0.948.
