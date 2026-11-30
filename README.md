@@ -15,6 +15,7 @@ Metin ve görüntü modelleri ayrı ayrı eğitilir, tahmin olasılıkları sonr
 | `01b_crisismmd_gorsel.ipynb` | `deneme1` içindeki görüntü modelinin temiz hali olacak | ⏳ boş |
 | `02_aider_iha.ipynb` | AIDER görüntü modeli (ResNet18) | ✅ çalışıyor |
 | `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon, örneğe göre uyarlanır ağırlık) + çelişki analizi + kalibrasyon | ✅ çalışıyor |
+| `04_aciklanabilirlik.ipynb` | Her füzyon kararında metin ve görüntünün katkısı (modalite düzeyinde Shapley), örnek açıklamalar | ✅ çalışıyor |
 | `ortak.py` | AIDER sınıf tanımları ve eşlemesi | |
 
 ## Kurulum
@@ -69,6 +70,7 @@ Her şeyin doğru yerde olduğunu kontrol etmek için: `deneme1.ipynb` dosyasın
 2. `01_crisismmd_metin.ipynb` → metin modeli (3 epoch ≈ 16 dk; ilk çalıştırmada DistilBERT ~260 MB iner)
 3. `02_aider_iha.ipynb` → AIDER modeli
 4. `03_fusion.ipynb` → füzyon (eğitim yok, birkaç saniye; 1. ve 2. adımların `outputs/` dosyalarına ihtiyaç duyar)
+5. `04_aciklanabilirlik.ipynb` → kaynak katkıları (eğitim yok, birkaç saniye)
 
 İki eğitimi aynı anda çalıştırmayın: ikisi de GPU'yu (MPS) kullanır ve yavaşlar.
 
@@ -107,6 +109,12 @@ makul ölçüde kalibre (test ECE: metin 0.089 → 0.064, görüntü ~0.04). Kal
 Asıl açıklama: çelişkide daha emin olan model ancak %62 oranında haklı, ve olasılıkların ortalamasını almak zaten
 örtük olarak daha emin olan modele daha çok ağırlık veriyor. Bu yüzden ek bir güven tabanlı ağırlık yeni bilgi katmıyor.
 Hâlâ zayıf olan sınıflar: `missing_or_found_people` (test'te 5 örnek, F1 = 0) ve `vehicle_damage` (19 örnek, F1 ≈ 0.09).
+
+**Karar hangi kaynağa dayanıyor? (modalite Shapley, test seti)**
+- Kararların %65'inde baskın kaynak metin, %35'inde görüntü.
+- %32'sinde iki kaynak da kararı destekliyor; %44'ünde sadece metin, %23'ünde sadece görüntü destekliyor (diğeri karşı çıkıyor).
+- Sınıfa göre çok değişiyor: `injured_or_dead_people` (%95) ve `rescue_volunteering_or_donation_effort` (%90) kararları neredeyse tamamen metne,
+  `infrastructure_and_utility_damage` kararları ise ağırlıklı olarak görüntüye dayanıyor (metin payı %45).
 
 AIDER (4 sınıf): test doğruluk 0.949, makro F1 0.948.
 
