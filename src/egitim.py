@@ -121,18 +121,33 @@ def metin_modeli_egit(egitim, dev, test, k, tohum, model_adi="distilbert-base-un
     ed, egri = ErkenDurdurma(sabir), []
     for ep in range(1, maks_epoch + 1):
         model.train()
-        t0, toplam = time.time(), 0.0
+        t0, toplam, gecerli, atlanan = time.time(), 0.0, 0, 0
         for b in eg_y:
             y = b.pop("labels").to(cih)
             opt.zero_grad()
             kayip = kayip_fn(model(**{a: v.to(cih) for a, v in b.items()}).logits, y)
+            # Sayısal kararsızlık koruması: kayıp ya da gradyan sonlu değilse bu adım atlanır.
+            # Aksi halde tek bir NaN adımı tüm ağırlıkları bozar (BERTweet'te MPS üzerinde gözlendi).
+            if not torch.isfinite(kayip):
+                atlanan += 1
+                zaman.step()
+                continue
             kayip.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            if not torch.isfinite(norm):
+                opt.zero_grad()
+                atlanan += 1
+                zaman.step()
+                continue
             opt.step()
             zaman.step()
             toplam += kayip.item()
+            gecerli += 1
+        if atlanan > 0.1 * len(eg_y):
+            raise RuntimeError(f"epoch {ep}: {atlanan}/{len(eg_y)} adım sonlu olmayan kayıp/gradyan nedeniyle atlandı")
         f = makro_f1(dev.etiket.values, olasilik(dev_y))
-        egri.append({"epoch": ep, "egitim_kaybi": toplam / len(eg_y), "dev_makro_f1": f, "sure_sn": time.time() - t0})
+        egri.append({"epoch": ep, "egitim_kaybi": toplam / max(gecerli, 1), "atlanan_adim": atlanan,
+                     "dev_makro_f1": f, "sure_sn": time.time() - t0})
         if ed.adim(f, ep, model):
             break
     model.load_state_dict(ed.durum)
@@ -183,8 +198,9 @@ def gorsel_ozellik_cikar(yollar, omurga="resnet18", yigin=64):
         islemci = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
 
         def ileri(goruntuler):
+            # get_image_features'ın dönüş tipi transformers sürümüne göre değiştiği için projeksiyonu açıkça uyguluyoruz
             girdi = islemci(images=goruntuler, return_tensors="pt").to(cih)
-            return model.get_image_features(**girdi)
+            return model.visual_projection(model.vision_model(**girdi).pooler_output)
     else:
         model, _, ort, sap = omurga_kur(omurga)
         model = model.to(cih).eval()

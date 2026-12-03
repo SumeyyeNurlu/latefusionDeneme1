@@ -13,6 +13,9 @@ BOLUNME_KLASORU = os.path.join(KOK, "bolunmeler")
 CRISISMMD_SINIFLAR = ["affected_individuals", "infrastructure_and_utility_damage", "injured_or_dead_people",
                       "missing_or_found_people", "not_humanitarian", "other_relevant_information",
                       "rescue_volunteering_or_donation_effort", "vehicle_damage"]
+# Standart çok kipli bölünme ("agreed label", Ofli vd. 2020): metin ve görsel etiketi aynı olan örnekler, 5 sınıf
+CRISISMMD_AGREED_SINIFLAR = ["affected_individuals", "infrastructure_and_utility_damage", "not_humanitarian",
+                             "other_relevant_information", "rescue_volunteering_or_donation_effort"]
 MVSA_SINIFLAR = ["negatif", "nötr", "pozitif"]
 AIDER_SINIFLAR = ["yangin", "sel", "yikim", "normal"]
 AIDER_KLASOR = {"fire": 0, "flooded_areas": 1, "collapsed_building": 2, "normal": 3}   # traffic_incident dışarıda
@@ -108,6 +111,21 @@ def crisismmd_yukle():
                                       "gorsel": [os.path.join(KOK, p) for p in d.image_path],
                                       "etiket": d.label.astype(int), "bolum": bolum}))
     return pd.concat(parcalar, ignore_index=True)
+
+
+def crisismmd_agreed_yukle():
+    """Standart 'agreed label' bölünmesi (6.126 / 998 / 955). Metin ve görsel etiketi her örnekte aynıdır.
+
+    Etiketler bolunmeler/crisismmd_agreed_kaynak.csv dosyasından (CrisisNLP'nin agreed-label bölünmesinin iki ayrı
+    Hugging Face kopyasından birleştirilip karşılaştırıldı); metin ve görsel yolu Hugging Face 'humanitarian' sürümünden.
+    """
+    kaynak = pd.read_csv(os.path.join(BOLUNME_KLASORU, "crisismmd_agreed_kaynak.csv"), dtype={"id": str, "tweet_id": str})
+    tum = crisismmd_yukle().drop_duplicates("id")
+    tum["id"] = tum["id"].astype(str)
+    df = kaynak.merge(tum[["id", "metin", "gorsel", "bolum"]], on="id", suffixes=("", "_tum"))
+    assert len(df) == len(kaynak) and (df.bolum == df.bolum_tum).all(), "agreed bölünme ile HF bölünmesi uyuşmuyor"
+    df["etiket"] = df.label.map({a: i for i, a in enumerate(CRISISMMD_AGREED_SINIFLAR)}).astype(int)
+    return df[["id", "tweet_id", "metin", "gorsel", "etiket", "bolum"]].reset_index(drop=True)
 
 
 def mvsa_ham():

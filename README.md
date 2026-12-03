@@ -3,7 +3,7 @@
 Metin ve görüntü modelleri ayrı ayrı eğitilir, tahmin olasılıkları sonradan birleştirilir (**late fusion**) ve her kararda
 hangi kaynağın ne kadar katkı verdiği açıklanır (**XAI**, modalite düzeyinde Shapley). Yöntem alana özgü değil; iki veri setinde sınanıyor:
 
-- **CrisisMMD** (humanitarian görevi, 8 sınıf): afet tweet'lerinin metni ve görseli → metin modeli + görüntü modeli → füzyon
+- **CrisisMMD** (humanitarian görevi; ana deneylerde literatürdeki standart *agreed label* bölünmesi, 5 sınıf): afet tweet'lerinin metni ve görseli → metin modeli + görüntü modeli → füzyon
 - **MVSA-Single** (duygu analizi, 3 sınıf): tweet metni ve görseli; metin ve görsel **ayrı ayrı** etiketli → çelişki ve açıklama insan etiketiyle doğrulanıyor
 - **AIDER** (İHA görüntüleri, 4 sınıf: yangın, sel, yıkım, normal) → ayrı görüntü modeli
 
@@ -18,7 +18,14 @@ hangi kaynağın ne kadar katkı verdiği açıklanır (**XAI**, modalite düzey
 | `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon, örneğe göre uyarlanır ağırlık) + çelişki analizi + kalibrasyon | ✅ çalışıyor |
 | `04_aciklanabilirlik.ipynb` | Her füzyon kararında metin ve görüntünün katkısı (modalite düzeyinde Shapley), örnek açıklamalar | ✅ çalışıyor |
 | `05_mvsa.ipynb` | MVSA-Single: metin + görüntü modeli, füzyon, çelişki analizi, Shapley ve açıklamanın insan etiketiyle sadakat testi (hepsi tek notebook'ta) | ✅ çalışıyor |
+| `06_veri_butunlugu.ipynb` | Veri sızıntısı analizi: eğitim ile test arasında kopya/çok benzer görsel ve metinler, grup tabanlı bölünmenin doğrulanması | ✅ çalışıyor |
 | `ortak.py` | AIDER sınıf tanımları ve eşlemesi | |
+| `src/` | Ortak kod: veri yükleme ve sızıntısız bölünmeler (`veri.py`), eğitim (`egitim.py`), füzyon ve istatistik (`fuzyon.py`), açıklama (`aciklama.py`), sonuç özeti (`analiz.py`) | |
+| `deneyler/` | Bütün eğitimleri çok tohumlu çalıştıran betik (`calistir.py`), ilerleme çubuğu (`ilerleme.py`) | |
+| `bolunmeler/` | Sabit eğitim/dev/test bölünmeleri ve kopya işaretleri (CSV); herkes aynı bölünmeyi kullanır | |
+
+> **Not:** `01`–`05` notebook'ları ilk denemelerdir ve eski (rastgele, sızıntılı) bölünmeyi kullanır. Güncel sonuçlar
+> `deneyler/` ile üretilir; füzyon ve açıklama bu yeni modellerle yeniden yapılacak.
 
 ## Kurulum
 
@@ -81,7 +88,20 @@ Her şeyin doğru yerde olduğunu kontrol etmek için: `deneme1.ipynb` dosyasın
 5. `04_aciklanabilirlik.ipynb` → kaynak katkıları (eğitim yok, birkaç saniye)
 6. `05_mvsa.ipynb` → MVSA-Single'da bütün hat (metin modeli 3 epoch ≈ 4 dk, görüntü özellikleri ≈ 30 sn; diğerlerinden bağımsız)
 
-İki eğitimi aynı anda çalıştırmayın: ikisi de GPU'yu (MPS) kullanır ve yavaşlar.
+İki eğitimi aynı anda çalıştırmayın: ikisi de GPU'yu (MPS) kullanır, yavaşlar ve sayısal kararsızlığa (NaN) yol açabilir.
+
+### Güncel deneyler (çok tohumlu)
+
+```bash
+.venv/bin/python -m deneyler.calistir liste                  # bütün deneyler ve durumları
+.venv/bin/python -m deneyler.calistir crisismmd:metin_distilbert   # tek deney (5 tohum)
+.venv/bin/python -m deneyler.ilerleme                        # ilerleme çubuğu
+```
+
+- Her deney 5 farklı tohumla çalışır; sonuçlar "ortalama ± standart sapma" olarak raporlanır.
+- Epoch sayısı sabit değildir: dev makro F1 iyileşmeyi bırakınca erken durdurma devreye girer, en iyi epoch'un ağırlıkları kullanılır.
+- Yarıda kalan deney kaldığı yerden devam eder (biten tohumlar atlanır). Sonuçlar `outputs/deneyler/<veri>/<deney>/tohum<n>.npz`.
+- Metin eğitiminde sonlu olmayan kayıp/gradyan içeren adımlar atlanır; bir epoch'ta %10'dan fazlaysa eğitim hata vererek durur.
 
 Notebook'lar şunları üretir (bunlar da git'te yok):
 - `checkpoints/` → eğitilmiş model ağırlıkları
@@ -91,7 +111,27 @@ Notebook'lar şunları üretir (bunlar da git'te yok):
   - `aider_test_probs.npy`, `aider_test_labels.npy`
   - `mvsa_bolunme.csv` (eğitim/dev/test bölünmesi), `mvsa_{metin,gorsel}_{dev,test}_probs.npy`, `mvsa_fusion_sonuclar.csv`, `mvsa_kaynak_katkisi_test.csv`
 
-## Şimdiye kadarki sonuçlar
+## Güncel sonuçlar: tek kaynaklı modeller (sızıntısız bölünme, 5 tohum)
+
+Test makro F1, ortalama ± standart sapma. Görüntü modelleri donuk omurga + doğrusal katman, metin modelleri tam ince ayar.
+
+| Model | CrisisMMD (5 sınıf) | MVSA (3 sınıf) | AIDER (4 sınıf) |
+|---|---|---|---|
+| Görüntü: ResNet18 | 0.622 ± 0.008 | 0.511 ± 0.008 | 0.961 ± 0.010 |
+| Görüntü: ResNet50 | 0.658 ± 0.008 | 0.495 ± 0.011 | 0.964 ± 0.003 |
+| Görüntü: CLIP ViT-B/32 | **0.746 ± 0.013** | 0.594 ± 0.023 | **0.983 ± 0.003** |
+| Metin: DistilBERT | 0.741 ± 0.016 | 0.595 ± 0.018 | – |
+| Metin: BERTweet | (devam ediyor) | **0.640 ± 0.017** | – |
+
+- CrisisMMD'de en iyi görüntü (CLIP) ve en iyi metin modeli neredeyse eşit güçte.
+- CrisisMMD test örneklerinin %11'inin eğitimde çok benzer bir kopyası var; bunlar çıkarıldığında skorlar 0.01–0.02 düşüyor (CLIP 0.729, DistilBERT 0.731).
+- Sınıf ağırlığı ablasyonu (ResNet18): karekök ağırlık ≈ ağırlıksız, ters frekans ağırlığı dengesiz veri setlerinde (CrisisMMD, MVSA) en kötü.
+- Tohum sayısının gerekçesi: `outputs/sekiller/tohum_kararliligi.png` (tek tohum 0.025'e kadar yanıltabiliyor, 3–5 tohumda ortalama oturuyor).
+
+## İlk denemelerin sonuçları (eski bölünme, yalnızca tarihçe için)
+
+Aşağıdaki sayılar eski rastgele bölünmeyle ve tek çalıştırmayla elde edildi; `06_veri_butunlugu.ipynb` bu bölünmelerde
+eğitim–test sızıntısı buldu. Füzyon ve açıklama sonuçları yeni modellerle güncellenecek.
 
 CrisisMMD humanitarian (8 sınıf, çok dengesiz); iki modelde de sınıf ağırlıklı loss:
 
