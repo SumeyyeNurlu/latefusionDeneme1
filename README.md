@@ -25,7 +25,7 @@ hangi kaynağın ne kadar katkı verdiği açıklanır (**XAI**, modalite düzey
 | `bolunmeler/` | Sabit eğitim/dev/test bölünmeleri ve kopya işaretleri (CSV); herkes aynı bölünmeyi kullanır | |
 
 > **Not:** `01`–`05` notebook'ları ilk denemelerdir ve eski (rastgele, sızıntılı) bölünmeyi kullanır. Güncel sonuçlar
-> `deneyler/` ile üretilir; füzyon ve açıklama bu yeni modellerle yeniden yapılacak.
+> `deneyler/` ile üretilir; füzyon yeni modellerle yeniden yapıldı (`deneyler/fuzyon_analizi.py`), açıklama sırada.
 
 ## Kurulum
 
@@ -121,17 +121,44 @@ Test makro F1, ortalama ± standart sapma. Görüntü modelleri donuk omurga + d
 | Görüntü: ResNet50 | 0.658 ± 0.008 | 0.495 ± 0.011 | 0.964 ± 0.003 |
 | Görüntü: CLIP ViT-B/32 | **0.746 ± 0.013** | 0.594 ± 0.023 | **0.983 ± 0.003** |
 | Metin: DistilBERT | 0.741 ± 0.016 | 0.595 ± 0.018 | – |
-| Metin: BERTweet | (devam ediyor) | **0.640 ± 0.017** | – |
+| Metin: BERTweet | 0.719 ± 0.011 | **0.640 ± 0.017** | – |
 
 - CrisisMMD'de en iyi görüntü (CLIP) ve en iyi metin modeli neredeyse eşit güçte.
 - CrisisMMD test örneklerinin %11'inin eğitimde çok benzer bir kopyası var; bunlar çıkarıldığında skorlar 0.01–0.02 düşüyor (CLIP 0.729, DistilBERT 0.731).
 - Sınıf ağırlığı ablasyonu (ResNet18): karekök ağırlık ≈ ağırlıksız, ters frekans ağırlığı dengesiz veri setlerinde (CrisisMMD, MVSA) en kötü.
 - Tohum sayısının gerekçesi: `outputs/sekiller/tohum_kararliligi.png` (tek tohum 0.025'e kadar yanıltabiliyor, 3–5 tohumda ortalama oturuyor).
 
+## Güncel sonuçlar: geç füzyon (5 tohum çifti)
+
+`python -m deneyler.fuzyon_analizi`. Metin tohumu t ile görüntü tohumu t birleştirilir; bütün ayarlar yalnızca dev'de seçilir.
+Kullanılan modeller önceden konan kurala göre seçildi (dev farkı ≥ 0.01 değilse daha basit model):
+CrisisMMD → DistilBERT + CLIP, MVSA → BERTweet + CLIP.
+
+| Yöntem | CrisisMMD makro F1 | CrisisMMD ağırlıklı F1 | MVSA makro F1 | MVSA ağırlıklı F1 |
+|---|---|---|---|---|
+| Yalnız metin | 0.741 ± 0.016 | 0.815 ± 0.004 | 0.640 ± 0.017 | 0.724 ± 0.010 |
+| Yalnız görüntü | 0.746 ± 0.013 | 0.846 ± 0.006 | 0.594 ± 0.023 | 0.681 ± 0.015 |
+| **Basit ortalama** | **0.833 ± 0.008** | **0.890 ± 0.004** | **0.686 ± 0.019** | **0.766 ± 0.009** |
+| Ağırlıklı ortalama (w dev'de) | 0.833 ± 0.021 | 0.883 ± 0.009 | 0.686 ± 0.019 | 0.766 ± 0.009 |
+| Çarpım | 0.851 ± 0.013 | 0.896 ± 0.003 | 0.689 ± 0.024 | 0.765 ± 0.012 |
+| Uyarlanır ağırlık (entropi) | 0.828 ± 0.025 | 0.882 ± 0.014 | 0.684 ± 0.018 | 0.763 ± 0.008 |
+| Yığınlama (lojistik regresyon) | 0.833 ± 0.013 | 0.879 ± 0.007 | 0.639 ± 0.012 | 0.730 ± 0.013 |
+
+- **Füzyon, dev'de seçilen en iyi tek modelden anlamlı şekilde iyi:** basit ortalama CrisisMMD'de 5/5 tohumda (makro ve ağırlıklı F1),
+  MVSA'da 4/5 tohumda anlamlı (tohum başına küme bootstrap'ı, %95 GA). Kazanç CrisisMMD'de bütün sınıflarda görülüyor ve
+  kopyasız test alt kümesinde de korunuyor (0.731 → 0.819).
+- **Basit kurallar yeterli:** dev'de ayarlanan ağırlık, örneğe göre uyarlanır ağırlık ve yığınlama basit ortalamayı geçemiyor;
+  yığınlama MVSA'nın küçük dev setinde aşırı uyuyor. Çarpım CrisisMMD'de sayısal olarak en yüksek ama dev'e göre seçilmediği için
+  üstünlük iddia edilmiyor.
+- **Tamamlayıcılık:** CrisisMMD'de iki model test örneklerinin %26'sında farklı tahmin ediyor; en az birinin doğru olduğu oran %94.6.
+  Yalnız birinin doğru olduğu durumlarda füzyon doğru tarafı %73 seçiyor (tek başına metin %43). MVSA'da çelişki %39, doğru seçim %69.
+- **Uyarı:** CrisisMMD'de `affected_individuals` sınıfının testte yalnız 9 örneği var; makro F1'deki oynaklığın büyük kısmı bu sınıftan.
+  Bu yüzden ağırlıklı F1 de raporlanıyor.
+
 ## İlk denemelerin sonuçları (eski bölünme, yalnızca tarihçe için)
 
 Aşağıdaki sayılar eski rastgele bölünmeyle ve tek çalıştırmayla elde edildi; `06_veri_butunlugu.ipynb` bu bölünmelerde
-eğitim–test sızıntısı buldu. Füzyon ve açıklama sonuçları yeni modellerle güncellenecek.
+eğitim–test sızıntısı buldu. Güncel füzyon sonuçları yukarıda; açıklama sonuçları yeni modellerle güncellenecek.
 
 CrisisMMD humanitarian (8 sınıf, çok dengesiz); iki modelde de sınıf ağırlıklı loss:
 
