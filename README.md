@@ -202,6 +202,35 @@ sınıflandırıcıya veriliyor (doğrusal ya da 512 gizli birimli MLP). Geç f�
   bir kaynak eksikken çalışabilme ve kaynak modellerin ayrı ayrı geliştirilebilmesi.
 - CrisisMMD'de donuk CLIP metni ile ince ayarlı DistilBERT füzyonda aynı sonucu veriyor; MVSA'da BERTweet ince ayarı füzyona +0.03 katıyor.
 
+## Literatürle karşılaştırma
+
+Sayılar ilgili makalelerin kendi tablolarından alındı (aşağıdaki notlara bakın). Bizim sonuçlarımız 5 tohum ortalaması, literatürdekiler tek çalıştırma.
+
+**CrisisMMD humanitarian, agreed label bölünmesi (aynı test seti: 955 örnek, 5 sınıf).**
+
+| Çalışma | Kaynak | Doğruluk | F1 |
+|---|---|---|---|
+| Ofli vd. (2020) | Metin | 70.4 | 67.7* |
+| Ofli vd. (2020) | Görüntü | 76.8 | 76.3* |
+| Ofli vd. (2020) | Metin + görüntü | 78.4 | 78.3* |
+| Bu çalışma | Metin (DistilBERT) | 81.4 ± 0.5 | ağırlıklı 81.5 ± 0.4 / makro 74.1 ± 1.6 |
+| Bu çalışma | Görüntü (CLIP, donuk) | 84.5 ± 0.5 | ağırlıklı 84.6 ± 0.6 / makro 74.6 ± 1.3 |
+| **Bu çalışma** | **Geç füzyon (basit ortalama)** | **89.0 ± 0.3** | **ağırlıklı 89.0 ± 0.4 / makro 83.3 ± 0.8** |
+
+\* Ofli vd. F1'in makro mu ağırlıklı mı olduğunu belirtmiyor; sınıf dağılımı çok dengesiz olduğu için (9 ile 504 örnek arası)
+değerler ağırlıklı ortalamaya daha yakın görünüyor, bu yüzden asıl karşılaştırma doğruluk ve ağırlıklı F1 üzerinden yapılmalı.
+Test bölünmesi birebir aynı (sınıf sayıları 9/81/504/235/126 eşleşiyor). Makaledeki görüntü modelinin karışıklık matrisinden
+hesaplanan doğruluk (745/955 = %78.0) tablodaki 76.8 ile tutmuyor.
+
+**MVSA-Single (doğrudan karşılaştırma mümkün değil).** Önceki çalışmalar yayımlanmamış rastgele bölünmeler kullandığı için
+sonuçları birbiriyle bile karşılaştırılamıyor (Cheema vd., 2021). Cheema vd. aynı etiket kuralıyla 10 katlı çapraz doğrulama yapıp
+MultiSentiNet'i (Xu ve Mao, 2017; makalede 69.8 doğruluk) yeniden çalıştırdığında 63.3 doğruluk / 59.1 ağırlıklı F1 buluyor;
+en iyi modelleri (CLIP görüntü + RoBERTa metin) 75.3 doğruluk / 73.8 ağırlıklı F1. Bizim geç füzyonumuz kopya gruplarını ayıran
+daha sıkı bir bölünmede 76.9 ± 0.6 doğruluk / 76.6 ± 0.9 ağırlıklı F1 veriyor: aynı mertebede, protokoller farklı olduğu için
+"daha iyi" iddiası yapılmıyor.
+
+**AIDER.** Kyrkou ve Theocharides 5 sınıfla (trafik kazası dahil) ve farklı bir bölünmeyle çalışıyor; bizim 4 sınıflı alt kümemizle karşılaştırılmıyor.
+
 ## İlk denemelerin sonuçları (eski bölünme, yalnızca tarihçe için)
 
 Aşağıdaki sayılar eski rastgele bölünmeyle ve tek çalıştırmayla elde edildi; `06_veri_butunlugu.ipynb` bu bölünmelerde
