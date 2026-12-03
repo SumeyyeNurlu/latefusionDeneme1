@@ -22,6 +22,7 @@ hangi kaynağın ne kadar katkı verdiği açıklanır (**XAI**, modalite düzey
 | `ortak.py` | AIDER sınıf tanımları ve eşlemesi | |
 | `src/` | Ortak kod: veri yükleme ve sızıntısız bölünmeler (`veri.py`), eğitim (`egitim.py`), füzyon ve istatistik (`fuzyon.py`), açıklama (`aciklama.py`), sonuç özeti (`analiz.py`) | |
 | `deneyler/` | Bütün eğitimleri çok tohumlu çalıştıran betik (`calistir.py`), ilerleme çubuğu (`ilerleme.py`) | |
+| `arayuz/` | Karar destek arayüzü: test örneklerini gezme ve yeni metin/görüntü için canlı tahmin + açıklama (`sunucu.py`, `sayfa.html`, `modelleri_hazirla.py`) | ✅ çalışıyor |
 | `bolunmeler/` | Sabit eğitim/dev/test bölünmeleri ve kopya işaretleri (CSV); herkes aynı bölünmeyi kullanır | |
 
 > **Not:** `01`–`05` notebook'ları ilk denemelerdir ve eski (rastgele, sızıntılı) bölünmeyi kullanır. Güncel sonuçlar
@@ -201,6 +202,23 @@ sınıflandırıcıya veriliyor (doğrusal ya da 512 gizli birimli MLP). Geç f�
 - Geç füzyon bu doğrulukla birlikte erken füzyonun veremediği şeyleri veriyor: her kararda kaynak payının açıklanması,
   bir kaynak eksikken çalışabilme ve kaynak modellerin ayrı ayrı geliştirilebilmesi.
 - CrisisMMD'de donuk CLIP metni ile ince ayarlı DistilBERT füzyonda aynı sonucu veriyor; MVSA'da BERTweet ince ayarı füzyona +0.03 katıyor.
+
+## Karar destek arayüzü
+
+Ek paket gerektirmez (Python standart kütüphanesi ile çalışan yerel bir sunucu):
+
+```bash
+python -m arayuz.sunucu        # → http://127.0.0.1:8765
+```
+
+- **Test örnekleri**: CrisisMMD ve MVSA-Single test kümesini gezme. Her örnekte görüntü, metin, gerçek etiket, iki modelin ve füzyonun sınıf olasılıkları, metin ve görüntünün Shapley katkısı ve kararı özetleyen bir cümle gösterilir. "Modeller farklı sınıf tahmin etmiş", "bir model yanılmış, füzyon doğru karar vermiş", "füzyon yanlış" filtreleri vardır. Olasılıklar tezde raporlanan modellerin (tohum 0) kayıtlı test çıktılarıdır; ek eğitim gerekmez.
+- **Yeni örnek**: girilen metin ve/veya görüntü için canlı tahmin ve açıklama. Tek kaynak girilirse karar o kaynaktan verilir (geç füzyonun eksik kaynağa dayanıklılığı). Önce modeller kaydedilmelidir (tohum 0, ana sistemle aynı ayarlar; CrisisMMD ~25 dk, MVSA ~25 dk):
+
+```bash
+python -m arayuz.modelleri_hazirla      # checkpoints/arayuz/<veri>/
+```
+
+Sunucu yalnızca bu bilgisayardan (127.0.0.1) erişilebilir; girilen veriler dışarı gönderilmez.
 
 ## Literatürle karşılaştırma
 

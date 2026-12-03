@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Açıklanabilir Geç Füzyon – Karar Destek</title>
+<style>
+  :root { --ink:#191919; --ink2:#5c5c5c; --cizgi:#e3e3e3; --zemin:#fafafa; --kart:#fff;
+          --metin:#f47230; --gorsel:#257de0; --fuzyon:#3d3d3d; --iyi:#1a7f4b; --kotu:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--zemin); }
+  header { padding:14px 24px; background:var(--kart); border-bottom:1px solid var(--cizgi); display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  .sekmeler button { border:1px solid var(--cizgi); background:var(--kart); padding:6px 14px; cursor:pointer; font:inherit; }
+  .sekmeler button:first-child { border-radius:6px 0 0 6px; } .sekmeler button:last-child { border-radius:0 6px 6px 0; border-left:0; }
+  .sekmeler button.secili { background:var(--ink); color:#fff; border-color:var(--ink); }
+  select, input[type=text], textarea { font:inherit; padding:6px 8px; border:1px solid #cfcfcf; border-radius:6px; background:#fff; }
+  main { display:grid; grid-template-columns:330px 1fr; gap:20px; padding:20px 24px; max-width:1400px; }
+  .kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:10px; padding:16px; }
+  .liste { max-height:calc(100vh - 210px); overflow:auto; margin-top:10px; border-top:1px solid var(--cizgi); }
+  .satir { padding:8px 6px; border-bottom:1px solid #f0f0f0; cursor:pointer; font-size:13px; display:flex; gap:8px; }
+  .satir:hover { background:#f3f6fb; } .satir.secili { background:#e8f0fc; }
+  .satir .isaret { width:16px; flex:none; font-weight:700; }
+  .filtreler { display:grid; gap:8px; }
+  .filtreler select, .filtreler input { width:100%; }
+  main > * { min-width:0; }
+  .filtreler label { font-size:12px; color:var(--ink2); display:block; margin-bottom:2px; }
+  .ust { display:grid; grid-template-columns:minmax(220px, 360px) 1fr; gap:20px; align-items:start; }
+  .ust img { width:100%; border-radius:8px; border:1px solid var(--cizgi); background:#eee; }
+  .tweet { font-size:16px; margin:0 0 10px; }
+  .etiket { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#efefef; margin-right:6px; }
+  .karar { font-size:20px; font-weight:600; margin:4px 0 6px; }
+  .dogru { color:var(--iyi); } .yanlis { color:var(--kotu); }
+  .ozet { background:#f6f6f6; border-radius:8px; padding:10px 12px; margin-top:10px; }
+  h3 { font-size:14px; margin:18px 0 8px; color:var(--ink2); font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  .olas { display:grid; grid-template-columns:200px 1fr; gap:4px 12px; align-items:center; font-size:13px; }
+  .cubuklar { display:grid; gap:3px; }
+  .cubuk { display:flex; align-items:center; gap:6px; height:14px; }
+  .cubuk span.b { height:10px; border-radius:0 4px 4px 0; min-width:2px; }
+  .cubuk small { color:var(--ink2); font-variant-numeric:tabular-nums; width:40px; }
+  .sinif.gercek { font-weight:700; }
+  .lejant { display:flex; gap:16px; font-size:12px; color:var(--ink2); margin-bottom:8px; }
+  .lejant i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  .shap { position:relative; height:74px; margin:6px 0 0 70px; }
+  .shap .eksen { position:absolute; top:0; bottom:0; width:1px; background:#999; }
+  .shap .s { position:absolute; height:24px; display:flex; align-items:center; font-size:13px; }
+  .shap .s .b { height:22px; border-radius:4px; }
+  .shap .ad { position:absolute; left:-70px; width:62px; text-align:right; font-size:13px; color:var(--ink2); }
+  .pay { height:12px; border-radius:6px; overflow:hidden; display:flex; margin-top:6px; background:#eee; }
+  .gizli { display:none; }
+  .yeni { display:grid; gap:12px; }
+  .surukle { border:2px dashed #cfcfcf; border-radius:10px; padding:18px; text-align:center; color:var(--ink2); cursor:pointer; }
+  .surukle img { max-width:100%; max-height:220px; display:block; margin:8px auto 0; border-radius:6px; }
+  button.ana { background:var(--ink); color:#fff; border:0; padding:9px 18px; border-radius:6px; font:inherit; cursor:pointer; }
+  button.ana:disabled { opacity:.5; }
+  .uyari { color:var(--kotu); font-size:13px; }
+  .not { color:var(--ink2); font-size:12px; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } .ust { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Açıklanabilir Geç Füzyon · Karar Destek</h1>
+  <select id="veri"></select>
+  <div class="sekmeler"><button id="s-test" class="secili">Test örnekleri</button><button id="s-yeni">Yeni örnek</button></div>
+  <span class="not">Ana sistem: metin ve görüntü modelinin olasılıklarının basit ortalaması · açıklama: iki oyunculu Shapley</span>
+</header>
+
+<main id="m-test">
+  <aside class="kart">
+    <div class="filtreler">
+      <div><label>Göster</label>
+        <select id="f-tur">
+          <option value="hepsi">Bütün test örnekleri</option>
+          <option value="celiski">Modeller farklı sınıf tahmin etmiş</option>
+          <option value="kurtarma">Bir model yanılmış, füzyon doğru karar vermiş</option>
+          <option value="yanlis">Füzyon yanlış karar vermiş</option>
+        </select></div>
+      <div><label>Gerçek sınıf</label><select id="f-sinif"></select></div>
+      <div><label>Metinde ara</label><input type="text" id="f-ara" placeholder="örn. flood, donate…"></div>
+    </div>
+    <div class="not" id="sayac" style="margin-top:8px"></div>
+    <div class="liste" id="liste"></div>
+  </aside>
+  <section class="kart" id="detay"><p class="not">Soldan bir örnek seçin.</p></section>
+</main>
+
+<main id="m-yeni" class="gizli">
+  <aside class="kart yeni">
+    <div><label class="not">Metin (tweet)</label><textarea id="y-metin" rows="5" style="width:100%" placeholder="Metni buraya yazın"></textarea></div>
+    <div class="surukle" id="y-alan">Görüntüyü buraya sürükleyin ya da tıklayıp seçin<input type="file" id="y-dosya" accept="image/*" class="gizli"><div id="y-onizleme"></div></div>
+    <div style="display:flex; gap:10px; align-items:center"><button class="ana" id="y-gonder">Karar ver</button><button id="y-temizle" style="font:inherit">Temizle</button></div>
+    <div class="not">Yalnızca metin ya da yalnızca görüntü de girilebilir: o durumda karar tek kaynaktan verilir. Girilen veri bilgisayarın dışına gönderilmez.</div>
+    <div id="y-durum" class="uyari"></div>
+  </aside>
+  <section class="kart" id="y-sonuc"><p class="not">Bir metin ve/veya görüntü girip “Karar ver”e basın.</p></section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const yuzde = x => (100 * x).toFixed(0) + "%";
+const sayi = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2).replace(".", ",");
+const olasStr = x => x.toFixed(2).replace(".", ",");
+let BILGI = {}, V = "crisismmd", ORNEKLER = [], SECILI = null, YENI_GORSEL = null;
+
+function kaynakCumlesi(o, sinif) {
+  const k = o.tahmin, mt = o.metin_olas, gt = o.gorsel_olas;
+  if (o.tek_kaynak) return `Yalnızca ${o.tek_kaynak === "metin" ? "metin" : "görüntü"} girildiği için karar tek kaynaktan verildi.`;
+  const mk = mt.indexOf(Math.max(...mt)), gk = gt.indexOf(Math.max(...gt));
+  const bask = o.phi_metin >= o.phi_gorsel ? "metne" : "görüntüye";
+  let c = `Bu karar ağırlıklı olarak <b>${bask}</b> dayanıyor (metin payı ${yuzde(o.metin_payi)}).`;
+  if (mk === gk) c += ` İki model de aynı sınıfı önerdi; kaynaklar birbirini destekliyor.`;
+  else {
+    const karsi = mk !== k ? "Metin" : "Görüntü", onerisi = mk !== k ? sinif[mk] : sinif[gk];
+    c += ` ${karsi} modeli farklı bir sınıf önerdi (${onerisi}); bu nedenle kararda ${karsi.toLowerCase()} katkısı ${karsi === "Metin" ? (o.phi_metin < 0 ? "negatif, yani karara karşı" : "düşük") : (o.phi_gorsel < 0 ? "negatif, yani karara karşı" : "düşük")}.`;
+  }
+  const guv = o.fuzyon[k];
+  if (guv < 0.5) c += ` Füzyonun güveni düşük (${olasStr(guv)}): karar bir uzmanca gözden geçirilmeli.`;
+  return c;
+}
+
+function olasilikBlok(o, sinif, etiket) {
+  const sat = sinif.map((s, j) => {
+    const tek = (dizi, renk) => dizi == null ? "" : `<div class="cubuk"><span class="b" style="width:${Math.max(dizi[j]*100,0.5)}%;background:${renk}"></span><small>${olasStr(dizi[j])}</small></div>`;
+    return `<div class="sinif ${etiket === j ? "gercek" : ""}">${s}${etiket === j ? " ✓ gerçek" : ""}</div>
+      <div class="cubuklar">${tek(o.metin_olas, "var(--metin)")}${tek(o.gorsel_olas, "var(--gorsel)")}${tek(o.fuzyon, "var(--fuzyon)")}</div>`;
+  }).join("");
+  return `<h3>Sınıf olasılıkları</h3>
+    <div class="lejant">${o.metin_olas ? '<span><i style="background:var(--metin)"></i>Metin modeli</span>' : ""}${o.gorsel_olas ? '<span><i style="background:var(--gorsel)"></i>Görüntü modeli</span>' : ""}<span><i style="background:var(--fuzyon)"></i>Füzyon</span></div>
+    <div class="olas">${sat}</div>`;
+}
+
+function shapBlok(o) {
+  const m = Math.max(Math.abs(o.phi_metin), Math.abs(o.phi_gorsel), 0.05) * 1.25;
+  const x0 = 50;   // eksen yüzdesi
+  const cubuk = (ad, v, renk, top) => {
+    const g = Math.abs(v) / m * 50, sol = v >= 0 ? x0 : x0 - g;
+    const yazi = `<span style="position:absolute;${v >= 0 ? `left:${x0 + g}%;margin-left:6px` : `right:${100 - x0 + g}%;margin-right:6px`}">${sayi(v)}</span>`;
+    return `<div class="ad" style="top:${top + 3}px">${ad}</div><div class="s" style="top:${top}px;left:${sol}%;width:${g}%"><span class="b" style="width:100%;background:${renk}"></span></div><div class="s" style="top:${top}px;left:0;right:0">${yazi}</div>`;
+  };
+  return `<h3>Kaynak katkısı (Shapley)</h3>
+    <div class="not">Pozitif katkı kararı destekler, negatif katkı karara karşı çıkar. Taban: sınıfın eğitim kümesindeki sıklığı.</div>
+    <div class="shap"><div class="eksen" style="left:${x0}%"></div>${cubuk("Metin", o.phi_metin, "var(--metin)", 8)}${cubuk("Görüntü", o.phi_gorsel, "var(--gorsel)", 42)}</div>
+    <div class="not" style="margin-top:6px">Metin payı ${yuzde(o.metin_payi)} · görüntü payı ${yuzde(1 - o.metin_payi)}</div>
+    <div class="pay"><span style="width:${o.metin_payi*100}%;background:var(--metin)"></span><span style="flex:1;background:var(--gorsel)"></span></div>`;
+}
+
+function sonucHtml(o, sinif, etiket) {
+  const durum = etiket == null ? "" : (o.tahmin === etiket ? '<span class="dogru">doğru</span>' : '<span class="yanlis">yanlış</span>');
+  return `<div class="not">Füzyon kararı ${durum}</div>
+    <div class="karar">${sinif[o.tahmin]} <span class="not">(olasılık ${olasStr(o.fuzyon[o.tahmin])})</span></div>
+    <div class="ozet">${kaynakCumlesi(o, sinif)}</div>
+    ${olasilikBlok(o, sinif, etiket)}${shapBlok(o)}`;
+}
+
+function detayGoster(o) {
+  SECILI = o.i;
+  const sinif = BILGI[V].siniflar;
+  $("#detay").innerHTML = `<div class="ust">
+      <img src="/gorsel?v=${V}&i=${o.i}" alt="tweet görüntüsü">
+      <div><p class="tweet">${o.metin.replace(/</g, "&lt;")}</p>
+        <span class="etiket">Gerçek: ${sinif[o.etiket]}</span><span class="etiket">id ${o.id}</span>
+        ${sonucHtml(o, sinif, o.etiket)}</div></div>
+      <p class="not" style="margin-top:16px">Olasılıklar tezde raporlanan modellerin (tohum 0) test kümesi çıktılarıdır: metin ${BILGI[V].metin_adi}, görüntü donuk CLIP + doğrusal sınıflandırıcı.</p>`;
+  document.querySelectorAll(".satir").forEach(e => e.classList.toggle("secili", +e.dataset.i === o.i));
+}
+
+function listeyiCiz() {
+  const tur = $("#f-tur").value, s = $("#f-sinif").value, ara = $("#f-ara").value.toLowerCase().trim();
+  const am = a => a.indexOf(Math.max(...a));
+  const sec = ORNEKLER.filter(o => {
+    const mk = am(o.metin_olas), gk = am(o.gorsel_olas);
+    if (tur === "celiski" && mk === gk) return false;
+    if (tur === "kurtarma" && !(o.tahmin === o.etiket && (mk === o.etiket) !== (gk === o.etiket))) return false;
+    if (tur === "yanlis" && o.tahmin === o.etiket) return false;
+    if (s !== "" && o.etiket !== +s) return false;
+    if (ara && !o.metin.toLowerCase().includes(ara)) return false;
+    return true;
+  });
+  $("#sayac").textContent = `${sec.length} örnek`;
+  $("#liste").innerHTML = sec.slice(0, 400).map(o => `<div class="satir" data-i="${o.i}"><span class="isaret ${o.tahmin === o.etiket ? "dogru" : "yanlis"}">${o.tahmin === o.etiket ? "✓" : "✗"}</span><span>${o.metin.slice(0, 90).replace(/</g, "&lt;")}</span></div>`).join("")
+    + (sec.length > 400 ? `<div class="not" style="padding:8px">İlk 400 gösteriliyor; aramayla daraltın.</div>` : "");
+  document.querySelectorAll(".satir").forEach(e => e.onclick = () => detayGoster(ORNEKLER[+e.dataset.i]));
+  if (sec.length && !sec.some(o => o.i === SECILI)) detayGoster(sec[0]);
+}
+
+async function veriYukle() {
+  $("#liste").innerHTML = '<p class="not">Yükleniyor…</p>';
+  ORNEKLER = await (await fetch(`/api/ornekler?v=${V}`)).json();
+  $("#f-sinif").innerHTML = '<option value="">Hepsi</option>' + BILGI[V].siniflar.map((s, j) => `<option value="${j}">${s}</option>`).join("");
+  SECILI = null; listeyiCiz(); yeniDurum();
+}
+
+function yeniDurum() {
+  $("#y-durum").textContent = BILGI[V].canli ? "" : "Canlı tahmin modelleri bu veri seti için henüz kaydedilmedi (python -m arayuz.modelleri_hazirla).";
+  $("#y-gonder").disabled = !BILGI[V].canli;
+}
+
+function gorselSec(dosya) {
+  if (!dosya) return;
+  const r = new FileReader();
+  r.onload = () => { YENI_GORSEL = r.result; $("#y-onizleme").innerHTML = `<img src="${r.result}">`; };
+  r.readAsDataURL(dosya);
+}
+
+async function tahminEt() {
+  const metin = $("#y-metin").value;
+  if (!metin.trim() && !YENI_GORSEL) { $("#y-durum").textContent = "Metin ya da görüntü girin."; return; }
+  $("#y-durum").textContent = ""; $("#y-gonder").disabled = true;
+  $("#y-sonuc").innerHTML = '<p class="not">Modeller çalışıyor… (ilk istekte modeller yüklendiği için birkaç saniye sürebilir)</p>';
+  try {
+    const c = await fetch("/api/tahmin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: V, metin, gorsel: YENI_GORSEL }) });
+    const o = await c.json();
+    if (!c.ok) throw new Error(o.hata);
+    $("#y-sonuc").innerHTML = sonucHtml(o, BILGI[V].siniflar, null);
+  } catch (e) { $("#y-sonuc").innerHTML = `<p class="uyari">${e.message}</p>`; }
+  $("#y-gonder").disabled = false;
+}
+
+(async () => {
+  BILGI = await (await fetch("/api/bilgi")).json();
+  $("#veri").innerHTML = Object.entries(BILGI).map(([k, d]) => `<option value="${k}">${d.ad}</option>`).join("");
+  $("#veri").onchange = e => { V = e.target.value; veriYukle(); $("#y-sonuc").innerHTML = '<p class="not">Bir metin ve/veya görüntü girip “Karar ver”e basın.</p>'; };
+  ["#f-tur", "#f-sinif"].forEach(s => $(s).onchange = listeyiCiz);
+  $("#f-ara").oninput = listeyiCiz;
+  const sekme = t => { $("#m-test").classList.toggle("gizli", t !== "test"); $("#m-yeni").classList.toggle("gizli", t !== "yeni");
+    $("#s-test").classList.toggle("secili", t === "test"); $("#s-yeni").classList.toggle("secili", t === "yeni"); };
+  $("#s-test").onclick = () => sekme("test"); $("#s-yeni").onclick = () => sekme("yeni");
+  const alan = $("#y-alan");
+  alan.onclick = e => { if (e.target.tagName !== "INPUT") $("#y-dosya").click(); };
+  $("#y-dosya").onchange = e => gorselSec(e.target.files[0]);
+  alan.ondragover = e => e.preventDefault();
+  alan.ondrop = e => { e.preventDefault(); gorselSec(e.dataTransfer.files[0]); };
+  $("#y-gonder").onclick = tahminEt;
+  $("#y-temizle").onclick = () => { $("#y-metin").value = ""; YENI_GORSEL = null; $("#y-onizleme").innerHTML = ""; $("#y-dosya").value = ""; };
+  document.addEventListener("keydown", e => {
+    if ($("#m-test").classList.contains("gizli") || document.activeElement.tagName === "INPUT") return;
+    const satirlar = [...document.querySelectorAll(".satir")], i = satirlar.findIndex(s => +s.dataset.i === SECILI);
+    if (e.key === "ArrowDown" && i < satirlar.length - 1) { satirlar[i + 1].click(); satirlar[i + 1].scrollIntoView({ block: "nearest" }); }
+    if (e.key === "ArrowUp" && i > 0) { satirlar[i - 1].click(); satirlar[i - 1].scrollIntoView({ block: "nearest" }); }
+  });
+  veriYukle();
+})();
+</script>
+</body>
+</html>

@@ -248,6 +248,7 @@ def dogrusal_egit(X_eg, y_eg, X_dev, y_dev, X_te, k, tohum, maks_epoch=200, sabi
     """
     tohum_sabitle(tohum)
     X_eg, X_dev, X_te = (torch.tensor(np.asarray(x), dtype=torch.float32) for x in (X_eg, X_dev, X_te))
+    ort = sap = None
     if standartlastir:
         ort, sap = X_eg.mean(0), X_eg.std(0) + 1e-6
         X_eg, X_dev, X_te = (X_eg - ort) / sap, (X_dev - ort) / sap, (X_te - ort) / sap
@@ -278,7 +279,9 @@ def dogrusal_egit(X_eg, y_eg, X_dev, y_dev, X_te, k, tohum, maks_epoch=200, sabi
             break
     fc.load_state_dict(ed.durum)
     fc.eval()
-    return {"dev": olasilik(X_dev), "test": olasilik(X_te), "egri": egri, "en_iyi_epoch": ed.en_iyi_epoch}
+    # model ve ölçek yalnızca arayüz için kaydedilir; deney sonuç dosyalarına yazılmaz
+    return {"dev": olasilik(X_dev), "test": olasilik(X_te), "egri": egri, "en_iyi_epoch": ed.en_iyi_epoch,
+            "model": fc, "olcek": (ort, sap)}
 
 
 class _GorselVeri(torch.utils.data.Dataset):
