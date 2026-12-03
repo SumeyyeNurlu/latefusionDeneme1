@@ -102,6 +102,7 @@ const yuzde = x => (100 * x).toFixed(0) + "%";
 const sayi = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2).replace(".", ",");
 const olasStr = x => x.toFixed(2).replace(".", ",");
 let BILGI = {}, V = "crisismmd", ORNEKLER = [], SECILI = null, YENI_GORSEL = null;
+let ADRES = new URLSearchParams(location.search);
 
 function kaynakCumlesi(o, sinif) {
   const k = o.tahmin, mt = o.metin_olas, gt = o.gorsel_olas;
@@ -188,7 +189,15 @@ async function veriYukle() {
   $("#liste").innerHTML = '<p class="not">Yükleniyor…</p>';
   ORNEKLER = await (await fetch(`/api/ornekler?v=${V}`)).json();
   $("#f-sinif").innerHTML = '<option value="">Hepsi</option>' + BILGI[V].siniflar.map((s, j) => `<option value="${j}">${s}</option>`).join("");
-  SECILI = null; listeyiCiz(); yeniDurum();
+  SECILI = null;
+  if (ADRES) {  // adres çubuğundan gelen filtre ve örnek (?v=&f=&i=), yalnızca ilk yüklemede
+    if (ADRES.get("f")) $("#f-tur").value = ADRES.get("f");
+    const i = +ADRES.get("i");
+    if (ADRES.has("i") && ORNEKLER[i]) SECILI = i;
+  }
+  listeyiCiz(); yeniDurum();
+  if (SECILI !== null && ADRES) detayGoster(ORNEKLER[SECILI]);
+  ADRES = null;
 }
 
 function yeniDurum() {
@@ -220,6 +229,7 @@ async function tahminEt() {
 (async () => {
   BILGI = await (await fetch("/api/bilgi")).json();
   $("#veri").innerHTML = Object.entries(BILGI).map(([k, d]) => `<option value="${k}">${d.ad}</option>`).join("");
+  if (ADRES.get("v") in BILGI) { V = ADRES.get("v"); $("#veri").value = V; }
   $("#veri").onchange = e => { V = e.target.value; veriYukle(); $("#y-sonuc").innerHTML = '<p class="not">Bir metin ve/veya görüntü girip “Karar ver”e basın.</p>'; };
   ["#f-tur", "#f-sinif"].forEach(s => $(s).onchange = listeyiCiz);
   $("#f-ara").oninput = listeyiCiz;
@@ -239,6 +249,7 @@ async function tahminEt() {
     if (e.key === "ArrowDown" && i < satirlar.length - 1) { satirlar[i + 1].click(); satirlar[i + 1].scrollIntoView({ block: "nearest" }); }
     if (e.key === "ArrowUp" && i > 0) { satirlar[i - 1].click(); satirlar[i - 1].scrollIntoView({ block: "nearest" }); }
   });
+  if (ADRES.get("sekme") === "yeni") sekme("yeni");
   veriYukle();
 })();
 </script>

@@ -222,6 +222,8 @@ Yeniden eğitilen canlı modeller tezdeki tohum 0 modelleriyle aynı ayarlara sa
 
 Sunucu yalnızca bu bilgisayardan (127.0.0.1) erişilebilir; girilen veriler dışarı gönderilmez.
 
+Belirli bir örnek doğrudan adresle açılabilir: `?v=crisismmd&f=kurtarma&i=79` (v: veri seti, f: filtre — `celiski`, `kurtarma`, `yanlis`; i: test örneği sırası; `?sekme=yeni` yeni örnek sekmesini açar). Tezdeki Şekil 4.5 bu adresten alınmıştır.
+
 ## Literatürle karşılaştırma
 
 Sayılar ilgili makalelerin kendi tablolarından alındı (aşağıdaki notlara bakın). Bizim sonuçlarımız 5 tohum ortalaması, literatürdekiler tek çalıştırma.
