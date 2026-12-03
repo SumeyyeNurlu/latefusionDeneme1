@@ -25,7 +25,7 @@ hangi kaynağın ne kadar katkı verdiği açıklanır (**XAI**, modalite düzey
 | `bolunmeler/` | Sabit eğitim/dev/test bölünmeleri ve kopya işaretleri (CSV); herkes aynı bölünmeyi kullanır | |
 
 > **Not:** `01`–`05` notebook'ları ilk denemelerdir ve eski (rastgele, sızıntılı) bölünmeyi kullanır. Güncel sonuçlar
-> `deneyler/` ile üretilir; füzyon yeni modellerle yeniden yapıldı (`deneyler/fuzyon_analizi.py`), açıklama sırada.
+> `deneyler/` ile üretilir; füzyon (`deneyler/fuzyon_analizi.py`) ve açıklama (`deneyler/aciklama_analizi.py`) yeni modellerle yeniden yapıldı.
 
 ## Kurulum
 
@@ -155,10 +155,35 @@ CrisisMMD → DistilBERT + CLIP, MVSA → BERTweet + CLIP.
 - **Uyarı:** CrisisMMD'de `affected_individuals` sınıfının testte yalnız 9 örneği var; makro F1'deki oynaklığın büyük kısmı bu sınıftan.
   Bu yüzden ağırlıklı F1 de raporlanıyor.
 
+## Güncel sonuçlar: açıklama (modalite Shapley, 5 tohum)
+
+`python -m deneyler.aciklama_analizi`. Basit ortalama füzyonunun her kararında metnin ve görüntünün katkısı,
+iki oyunculu kesin Shapley değeriyle (taban: eğitim setindeki sınıf öncülü).
+
+**Sadakat testi (MVSA, insan etiketiyle; bağımsız kanıt).** MVSA'da metin ve görsel ayrı etiketli. Doğru kararlarda:
+
+| Ortak etiketin kaynağı | Ortalama metin payı |
+|---|---|
+| Metin (görsel farklı etiketli) | **0.813 ± 0.043** |
+| İkisi aynı | 0.619 ± 0.063 |
+| Görsel (metin farklı etiketli) | **0.403 ± 0.079** |
+
+Fark her tohumda anlamlı (tek yönlü Mann-Whitney, en büyük p = 5.2e-6; AUC 0.80 ± 0.03): açıklama, kararı taşıyan
+kaynağı insanlarla uyumlu şekilde gösteriyor.
+
+**Genel tablo.** Ortalama metin payı CrisisMMD'de 0.54, MVSA'da 0.54; kararların yaklaşık yarısında metin baskın.
+CrisisMMD'de altyapı hasarı (0.46) ve diğer faydalı bilgi (0.47) kararlarında görüntü, kurtarma/bağış (0.58) kararlarında metin daha etkili.
+
+**Tutarlılık kontrolleri (tanım gereği beklenen, bağımsız kanıt değil).** İki oyunculu kesin Shapley'de
+φ_metin − φ_görüntü = v_metin − v_görüntü, yani baskın kaynak seçilen sınıfa daha yüksek olasılık veren modeldir ve tabandan bağımsızdır:
+- Baskın kaynak üç farklı tabanda (sınıf öncülü, düzgün, ortalama tahmin) %100 aynı; payların sıralaması da neredeyse aynı (Spearman ≥ 0.97).
+- Baskın kaynak tabanla değiştirilince karar CrisisMMD'de %24, MVSA'da %34 oranında değişiyor; diğer kaynak değiştirilince %0.4 ve %4.
+- Yalnız bir modelin doğru olduğu ve füzyonun doğru karar verdiği örneklerde açıklama doğru modeli ~%100 gösteriyor.
+
 ## İlk denemelerin sonuçları (eski bölünme, yalnızca tarihçe için)
 
 Aşağıdaki sayılar eski rastgele bölünmeyle ve tek çalıştırmayla elde edildi; `06_veri_butunlugu.ipynb` bu bölünmelerde
-eğitim–test sızıntısı buldu. Güncel füzyon sonuçları yukarıda; açıklama sonuçları yeni modellerle güncellenecek.
+eğitim–test sızıntısı buldu. Güncel füzyon ve açıklama sonuçları yukarıda.
 
 CrisisMMD humanitarian (8 sınıf, çok dengesiz); iki modelde de sınıf ağırlıklı loss:
 
