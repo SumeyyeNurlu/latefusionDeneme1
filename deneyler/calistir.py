@@ -65,6 +65,29 @@ def donuk(omurga, agirlik="sqrt"):
     return f
 
 
+def _bol(X, eg, dv):
+    a, b = len(eg), len(eg) + len(dv)
+    return X[:a], X[a:b], X[b:]
+
+
+def metin_donuk_clip():
+    """CLIP metin kodlayıcısı (donuk) + doğrusal başlık."""
+    def f(eg, dv, te, k, tohum):
+        X_eg, X_dv, X_te = _bol(egitim.metin_ozellik_cikar(list(eg.metin) + list(dv.metin) + list(te.metin)), eg, dv)
+        return egitim.dogrusal_egit(X_eg, eg.etiket.values, X_dv, dv.etiket.values, X_te, k, tohum)
+    return f
+
+
+def erken_clip(gizli=0):
+    """Erken füzyon: CLIP görüntü ve metin özellikleri birleştirilip tek sınıflandırıcıya verilir."""
+    def f(eg, dv, te, k, tohum):
+        G = _ozellikler(list(eg.gorsel) + list(dv.gorsel) + list(te.gorsel), "clip")
+        M = egitim.metin_ozellik_cikar(list(eg.metin) + list(dv.metin) + list(te.metin))
+        X_eg, X_dv, X_te = _bol(np.hstack([G, M]), eg, dv)
+        return egitim.dogrusal_egit(X_eg, eg.etiket.values, X_dv, dv.etiket.values, X_te, k, tohum, gizli=gizli)
+    return f
+
+
 def metin(model_adi, agirlik="sqrt", maks_epoch=10, sabir=2, lr=2e-5):
     def f(eg, dv, te, k, tohum):
         return egitim.metin_modeli_egit(eg, dv, te, k, tohum, model_adi=model_adi, agirlik=agirlik,
@@ -89,6 +112,10 @@ for v in ("crisismmd", "crisismmd_tum", "mvsa", "aider"):
 for v, t in (("mvsa", TOHUMLAR_5), ("crisismmd", TOHUMLAR_5)):
     DENEYLER[(v, "metin_distilbert")] = (metin("distilbert-base-uncased"), t)
     DENEYLER[(v, "metin_bertweet")] = (metin("vinai/bertweet-base"), t)
+for v in ("crisismmd", "mvsa"):                              # erken füzyon karşılaştırması (aynı donuk CLIP özellikleri)
+    DENEYLER[(v, "metin_donuk_clip")] = (metin_donuk_clip(), TOHUMLAR_5)
+    DENEYLER[(v, "erken_clip")] = (erken_clip(), TOHUMLAR_5)
+    DENEYLER[(v, "erken_clip_mlp")] = (erken_clip(gizli=512), TOHUMLAR_5)
 DENEYLER[("aider", "gorsel_ince_resnet18")] = (ince_ayar("resnet18"), TOHUMLAR_5)
 DENEYLER[("aider", "gorsel_ince_resnet50")] = (ince_ayar("resnet50"), TOHUMLAR_3)
 DENEYLER[("mvsa", "gorsel_ince_resnet50")] = (ince_ayar("resnet50", lr=1e-4), TOHUMLAR_3)
@@ -99,6 +126,7 @@ GRUPLAR = {
     "aider_ince": [("aider", "gorsel_ince_resnet18"), ("aider", "gorsel_ince_resnet50")],
     "crisismmd_donuk": [k for k in DENEYLER if k[0] == "crisismmd" and k[1].startswith("gorsel_donuk")],
     "crisismmd_metin": [("crisismmd", "metin_distilbert"), ("crisismmd", "metin_bertweet")],
+    "erken": [k for k in DENEYLER if k[1] in ("metin_donuk_clip", "erken_clip", "erken_clip_mlp")],
     "ince_buyuk": [("mvsa", "gorsel_ince_resnet50"), ("crisismmd", "gorsel_ince_resnet50")],
 }
 

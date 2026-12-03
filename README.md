@@ -180,6 +180,28 @@ CrisisMMD'de altyapı hasarı (0.46) ve diğer faydalı bilgi (0.47) kararların
 - Baskın kaynak tabanla değiştirilince karar CrisisMMD'de %24, MVSA'da %34 oranında değişiyor; diğer kaynak değiştirilince %0.4 ve %4.
 - Yalnız bir modelin doğru olduğu ve füzyonun doğru karar verdiği örneklerde açıklama doğru modeli ~%100 gösteriyor.
 
+## Güncel sonuçlar: erken füzyon mu, geç füzyon mu? (5 tohum)
+
+`python -m deneyler.calistir erken` ve `python -m deneyler.erken_karsilastirma`. Adil karşılaştırma için iki yaklaşım da **aynı donuk
+CLIP özelliklerini** kullanıyor (görüntü kodlayıcısı + metin kodlayıcısı, 512'şer boyut). Erken füzyon: iki özellik birleştirilip tek
+sınıflandırıcıya veriliyor (doğrusal ya da 512 gizli birimli MLP). Geç füzyon: iki ayrı doğrusal başlığın olasılık ortalaması.
+
+| Yöntem | CrisisMMD makro F1 | CrisisMMD ağırlıklı F1 | MVSA makro F1 | MVSA ağırlıklı F1 |
+|---|---|---|---|---|
+| Yalnız görüntü (CLIP) | 0.746 ± 0.013 | 0.846 ± 0.006 | 0.594 ± 0.023 | 0.681 ± 0.015 |
+| Yalnız metin (CLIP, donuk) | 0.697 ± 0.012 | 0.806 ± 0.004 | 0.587 ± 0.019 | 0.676 ± 0.013 |
+| Erken füzyon (doğrusal) | 0.811 ± 0.015 | 0.879 ± 0.011 | 0.616 ± 0.013 | 0.711 ± 0.009 |
+| Erken füzyon (MLP) | 0.825 ± 0.011 | 0.878 ± 0.003 | 0.628 ± 0.013 | 0.725 ± 0.008 |
+| **Geç füzyon (aynı özellikler)** | **0.833 ± 0.010** | **0.888 ± 0.005** | **0.655 ± 0.019** | **0.740 ± 0.013** |
+| Geç füzyon (ana sistem, ince ayarlı metin) | 0.833 ± 0.008 | 0.890 ± 0.004 | 0.686 ± 0.019 | 0.766 ± 0.009 |
+
+- Aynı özelliklerle geç füzyon, erken füzyondan 40 tohum karşılaştırmasının 37'sinde önde; hiçbir tohumda erken füzyon anlamlı şekilde
+  daha iyi değil. Tohum başına anlamlılık sınırlı (MVSA doğrusalda 2/5, diğerlerinde 0–1/5), bu yüzden iddia
+  "geç füzyon en az erken füzyon kadar iyi" düzeyinde tutuluyor. Tohumlar aynı test setini paylaştığı için 37/40 ayrı bir test olarak sunulmuyor.
+- Geç füzyon bu doğrulukla birlikte erken füzyonun veremediği şeyleri veriyor: her kararda kaynak payının açıklanması,
+  bir kaynak eksikken çalışabilme ve kaynak modellerin ayrı ayrı geliştirilebilmesi.
+- CrisisMMD'de donuk CLIP metni ile ince ayarlı DistilBERT füzyonda aynı sonucu veriyor; MVSA'da BERTweet ince ayarı füzyona +0.03 katıyor.
+
 ## İlk denemelerin sonuçları (eski bölünme, yalnızca tarihçe için)
 
 Aşağıdaki sayılar eski rastgele bölünmeyle ve tek çalıştırmayla elde edildi; `06_veri_butunlugu.ipynb` bu bölünmelerde

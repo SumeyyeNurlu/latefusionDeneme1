@@ -218,16 +218,44 @@ def gorsel_ozellik_cikar(yollar, omurga="resnet18", yigin=64):
     return X
 
 
+def metin_ozellik_cikar(metinler, yigin=128):
+    """CLIP (openai/clip-vit-base-patch32) metin kodlayıcısının donuk özellikleri; görüntü özellikleriyle aynı uzayda (512)."""
+    from transformers import CLIPModel, CLIPTokenizer
+    temiz = [metin_temizle(m) for m in metinler]
+    anahtar = hashlib.md5(("|".join(temiz) + "clip_metin").encode()).hexdigest()[:16]
+    yol = os.path.join(ONBELLEK, f"metin_clip_{anahtar}.npy")
+    if os.path.exists(yol):
+        return np.load(yol)
+    cih = cihaz()
+    model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32").to(cih).eval()
+    tok = CLIPTokenizer.from_pretrained("openai/clip-vit-base-patch32")
+    X = []
+    with torch.no_grad():
+        for i in range(0, len(temiz), yigin):
+            girdi = tok(temiz[i:i + yigin], padding=True, truncation=True, max_length=77, return_tensors="pt").to(cih)
+            X.append(model.text_projection(model.text_model(**girdi).pooler_output).float().cpu().numpy())
+    X = np.concatenate(X)
+    os.makedirs(ONBELLEK, exist_ok=True)
+    np.save(yol, X)
+    return X
+
+
 def dogrusal_egit(X_eg, y_eg, X_dev, y_dev, X_te, k, tohum, maks_epoch=200, sabir=20, lr=1e-3, agirlik="sqrt",
-                  yigin=32, standartlastir=True):
-    """Donuk özellikler üzerinde doğrusal sınıflandırıcı (gövdesi donuk modelin son katmanına eşdeğer)."""
+                  yigin=32, standartlastir=True, gizli=0, birakma=0.3):
+    """Donuk özellikler üzerinde doğrusal sınıflandırıcı (gövdesi donuk modelin son katmanına eşdeğer).
+
+    gizli > 0 ise tek gizli katmanlı MLP (ReLU + dropout) kullanılır; erken füzyonda özellikler arası etkileşim için.
+    """
     tohum_sabitle(tohum)
     X_eg, X_dev, X_te = (torch.tensor(np.asarray(x), dtype=torch.float32) for x in (X_eg, X_dev, X_te))
     if standartlastir:
         ort, sap = X_eg.mean(0), X_eg.std(0) + 1e-6
         X_eg, X_dev, X_te = (X_eg - ort) / sap, (X_dev - ort) / sap, (X_te - ort) / sap
     y_eg_t = torch.tensor(np.asarray(y_eg))
-    fc = nn.Linear(X_eg.shape[1], k)
+    if gizli:
+        fc = nn.Sequential(nn.Linear(X_eg.shape[1], gizli), nn.ReLU(), nn.Dropout(birakma), nn.Linear(gizli, k))
+    else:
+        fc = nn.Linear(X_eg.shape[1], k)
     w = sinif_agirliklari(y_eg, k, agirlik)
     kayip_fn = nn.CrossEntropyLoss(weight=w)
     opt = torch.optim.Adam(fc.parameters(), lr=lr)
