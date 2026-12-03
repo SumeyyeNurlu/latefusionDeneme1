@@ -218,6 +218,8 @@ python -m arayuz.sunucu        # → http://127.0.0.1:8765
 python -m arayuz.modelleri_hazirla      # checkpoints/arayuz/<veri>/
 ```
 
+Yeniden eğitilen canlı modeller tezdeki tohum 0 modelleriyle aynı ayarlara sahiptir ama GPU (MPS) tam tekrarlanabilir olmadığı için skorları biraz farklıdır (test makro F1, metin: CrisisMMD 0,725 / tezde 0,717, MVSA 0,682 / tezde 0,642; görüntü: 0,746 ve 0,620). Değerler `checkpoints/arayuz/<veri>/bilgi.json` dosyasındadır.
+
 Sunucu yalnızca bu bilgisayardan (127.0.0.1) erişilebilir; girilen veriler dışarı gönderilmez.
 
 ## Literatürle karşılaştırma

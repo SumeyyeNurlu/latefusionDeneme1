@@ -52,7 +52,7 @@ def acikla(m, g, taban):
     if m is None or g is None:
         p = np.asarray(g if m is None else m)
         k = int(p.argmax())
-        katki = float(p[k] - taban[k])
+        katki = round(float(p[k] - taban[k]), 4)
         return {"fuzyon": _yuvarla(p), "tahmin": k, "phi_metin": 0.0 if m is None else katki,
                 "phi_gorsel": katki if m is None else 0.0, "metin_payi": 0.0 if m is None else 1.0,
                 "tek_kaynak": "gorsel" if m is None else "metin"}
