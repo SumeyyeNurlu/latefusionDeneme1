@@ -18,7 +18,16 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+# Veri ve modeller önbellekten okunur: internete istek atılmaz, uyarı ve ilerleme çubukları gizlenir.
+for _k, _d in {"HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+               "TRANSFORMERS_VERBOSITY": "error", "HF_DATASETS_VERBOSITY": "error",
+               "HF_HUB_DISABLE_PROGRESS_BARS": "1", "TQDM_DISABLE": "1"}.items():
+    os.environ.setdefault(_k, _d)
+
 import numpy as np
+import datasets
+
+datasets.utils.logging.set_verbosity_error()
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, KOK)
