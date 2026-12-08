@@ -207,5 +207,5 @@ class Isleyici(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-    print(f"Arayüz: http://127.0.0.1:{port}", flush=True)
+    print(f"Arayüz: http://127.0.0.1:{port}  (tarayıcıda açın; kapatmak için Ctrl+C)", flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Isleyici).serve_forever()
