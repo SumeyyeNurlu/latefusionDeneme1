@@ -144,12 +144,22 @@ def canli_tahmin(v, metin, gorsel_b64):
     m = c.metin_olas(metin) if metin.strip() else None
     g = None
     if gorsel_b64:
-        veri = base64.b64decode(gorsel_b64.split(",", 1)[-1])
-        g = c.gorsel_olas(Image.open(io.BytesIO(veri)).convert("RGB"))
+        try:
+            veri = base64.b64decode(gorsel_b64.split(",", 1)[-1], validate=True)
+            goruntu = Image.open(io.BytesIO(veri))
+            goruntu.verify()                                  # bozuk dosyayı modele vermeden yakala
+            goruntu = Image.open(io.BytesIO(veri)).convert("RGB")
+        except Exception:                                     # noqa: BLE001
+            raise ValueError("Görüntü dosyası okunamadı (JPEG, PNG vb. bir görüntü seçin).") from None
+        g = c.gorsel_olas(goruntu)
     if m is None and g is None:
         raise ValueError("Metin ya da görüntü girilmelidir.")
     return {"metin_olas": None if m is None else _yuvarla(m), "gorsel_olas": None if g is None else _yuvarla(g),
             **acikla(m, g, c.taban)}
+
+
+EN_BUYUK_ISTEK = 10 * 1024 * 1024     # 10 MB: büyük görüntüler için yeterli, belleği korur
+EN_UZUN_METIN = 5000                  # karakter; modeller zaten ilk 64-128 belirteci kullanır
 
 
 class Isleyici(BaseHTTPRequestHandler):
@@ -178,31 +188,44 @@ class Isleyici(BaseHTTPRequestHandler):
                 return self._gonder(200, test_verisi(q["v"])["ornekler"])
             if u.path == "/gorsel" and q.get("v") in VERI:
                 df = test_verisi(q["v"])["df"]
-                i = int(q.get("i", -1))
+                i = int(q["i"]) if q.get("i", "").isdigit() else -1
                 if not 0 <= i < len(df):
                     return self._gonder(404, {"hata": "yok"})
                 yol = df.gorsel.iloc[i]          # yalnızca test kümesindeki dosyalar sunulur
                 return self._gonder(200, open(yol, "rb").read(), mimetypes.guess_type(yol)[0] or "image/jpeg")
             self._gonder(404, {"hata": "bulunamadı"})
-        except Exception as e:                    # noqa: BLE001
-            self._gonder(500, {"hata": str(e)})
+        except Exception:                         # noqa: BLE001  (iç ayrıntılar kullanıcıya gösterilmez)
+            self._gonder(500, {"hata": "Sunucu hatası."})
 
     def do_POST(self):
         if urlparse(self.path).path != "/api/tahmin":
             return self._gonder(404, {"hata": "bulunamadı"})
         try:
-            istek = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            uzunluk = int(self.headers.get("Content-Length", 0))
+            if not 0 < uzunluk <= EN_BUYUK_ISTEK:
+                self.close_connection = True
+                return self._gonder(413 if uzunluk > 0 else 400, {"hata": "İstek boş ya da çok büyük (en fazla 10 MB)."})
+            try:
+                istek = json.loads(self.rfile.read(uzunluk))
+            except ValueError:
+                return self._gonder(400, {"hata": "İstek okunamadı."})
+            if not isinstance(istek, dict):
+                return self._gonder(400, {"hata": "İstek biçimi hatalı."})
+            metin, gorsel = istek.get("metin") or "", istek.get("gorsel")
+            if not isinstance(metin, str) or (gorsel is not None and not isinstance(gorsel, str)):
+                return self._gonder(400, {"hata": "Metin ve görüntü yazı olarak gönderilmelidir."})
+            metin = metin[:EN_UZUN_METIN]
             v = istek.get("v")
             if v not in VERI:
                 return self._gonder(400, {"hata": "veri seti bilinmiyor"})
             if not canli_hazir(v):
                 return self._gonder(503, {"hata": "Canlı tahmin modelleri henüz hazır değil: "
                                                   "python -m arayuz.modelleri_hazirla çalıştırılmalı."})
-            self._gonder(200, canli_tahmin(v, istek.get("metin", ""), istek.get("gorsel")))
-        except ValueError as e:
+            self._gonder(200, canli_tahmin(v, metin, gorsel))
+        except ValueError as e:                   # canli_tahmin'in kullanıcıya yönelik mesajları
             self._gonder(400, {"hata": str(e)})
-        except Exception as e:                    # noqa: BLE001
-            self._gonder(500, {"hata": str(e)})
+        except Exception:                         # noqa: BLE001
+            self._gonder(500, {"hata": "Sunucu hatası."})
 
 
 if __name__ == "__main__":
