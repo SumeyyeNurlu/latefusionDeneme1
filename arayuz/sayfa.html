@@ -250,6 +250,8 @@ async function tahminEt() {
     if (e.key === "ArrowUp" && i > 0) { satirlar[i - 1].click(); satirlar[i - 1].scrollIntoView({ block: "nearest" }); }
   });
   if (ADRES.get("sekme") === "yeni") sekme("yeni");
+  const hazirMetin = ADRES.get("metin");  // ?sekme=yeni&metin=... : metni doldurup karar ver
+  if (hazirMetin) { $("#y-metin").value = hazirMetin; setTimeout(tahminEt, 0); }
   veriYukle();
 })();
 </script>
